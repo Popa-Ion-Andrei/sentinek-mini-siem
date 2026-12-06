@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinel Mini-SIEM — Security Operations Platform</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --siem-bg: #070c17;
+      --siem-surface: #0d1526;
+      --siem-surface-alt: #111b30;
+      --siem-border: #22314d;
+      --siem-border-strong: #2f456b;
+      --siem-accent: #06b6d4;
+    }
+
+    html, body {
+      background-color: var(--siem-bg);
+      color: #e2e8f0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .min-w-0 {
+      min-width: 0 !important;
+    }
+
+    /* Clean, consistent card & panel borders */
+    .siem-card {
+      background-color: var(--siem-surface);
+      border: 1px solid var(--siem-border-strong);
+      border-radius: 0.75rem;
+      box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    .siem-card-interactive {
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .siem-card-interactive:hover {
+      border-color: rgba(34, 211, 238, 0.5);
+      box-shadow: 0 10px 24px -10px rgba(6, 182, 212, 0.16);
+    }
+
+    .siem-card-header {
+      background-color: var(--siem-surface-alt);
+      border-bottom: 1px solid var(--siem-border);
+      padding: 0.85rem 1.2rem;
+      border-top-left-radius: 0.75rem;
+      border-top-right-radius: 0.75rem;
+    }
+
+    .siem-kpi-card {
+      background-color: var(--siem-surface);
+      border: 1px solid var(--siem-border-strong);
+      border-left-width: 4px;
+      border-radius: 0.75rem;
+    }
+
+    .siem-panel-inset {
+      background-color: #09101e;
+      border: 1px solid var(--siem-border);
+      border-radius: 0.65rem;
+    }
+
+    .siem-divider {
+      border-top: 1px solid var(--siem-border);
+    }
+
+    /* Fixed, rock-solid sidebar & scrollable workspace on desktop */
+    @media (min-width: 992px) {
+      .siem-sidebar {
+        flex: 0 0 260px !important;
+        width: 260px !important;
+        min-width: 260px !important;
+        max-width: 260px !important;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+        background-color: #0a1120;
+        border-right: 1px solid var(--siem-border-strong);
+      }
+
+      .siem-main-pane {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100vh;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+      }
+    }
+
+    .siem-sidebar-offcanvas {
+      background-color: #0a1120;
+      border-right: 1px solid var(--siem-border-strong) !important;
+    }
+
+    .admin-nav-btn {
+      border: 1px solid transparent;
+      color: #94a3b8;
+      border-radius: 0.55rem;
+      padding: 0.58rem 0.8rem;
+      font-size: 0.86rem;
+      font-weight: 500;
+      min-height: 40px;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      background: transparent;
+    }
+    .admin-nav-btn:hover {
+      background-color: rgba(30, 41, 59, 0.6);
+      color: #f8fafc;
+    }
+    .admin-nav-btn.active {
+      background-color: rgba(6, 182, 212, 0.15);
+      border-color: rgba(34, 211, 238, 0.4);
+      color: #67e8f9;
+      font-weight: 600;
+    }
+
+    /* Clean, understated bottom-left user widget */
+    .siem-profile-widget {
+      background-color: var(--siem-surface-alt);
+      border: 1px solid var(--siem-border-strong);
+      border-radius: 0.7rem;
+    }
+
+    .siem-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 0.55rem;
+      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .siem-status-dot {
+      width: 9px;
+      height: 9px;
+      background-color: #10b981;
+      border: 2px solid var(--siem-surface-alt);
+      border-radius: 50%;
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+    }
+
+    /* Form Controls & Tables */
+    .form-control,
+    .form-select {
+      background-color: #080e1a;
+      border: 1px solid var(--siem-border-strong);
+      color: #f1f5f9;
+    }
+    .form-control:focus,
+    .form-select:focus {
+      background-color: #080e1a;
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 0.18rem rgba(6, 182, 212, 0.18);
+      color: #ffffff;
+    }
+
+    .siem-table {
+      --bs-table-bg: transparent;
+      --bs-table-color: #e2e8f0;
+      --bs-table-border-color: #1d2b44;
+      --bs-table-hover-bg: rgba(30, 41, 59, 0.45);
+      margin-bottom: 0;
+    }
+    .siem-table thead th {
+      background-color: #0a1120;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--siem-border-strong);
+      padding: 0.7rem 1rem;
+      white-space: nowrap;
+    }
+    .siem-table tbody td {
+      padding: 0.75rem 1rem;
+      vertical-align: middle;
+      border-bottom: 1px solid #19263d;
+    }
+
+    /* Severity & Status Badges */
+    .badge-sev-info, .badge-sev-low {
+      background-color: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .badge-sev-medium {
+      background-color: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .badge-sev-high {
+      background-color: rgba(249, 115, 22, 0.16);
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.42);
+    }
+    .badge-sev-critical {
+      background-color: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+    }
+
+    .siem-timeline-item {
+      position: relative;
+      padding-left: 1.25rem;
+      padding-bottom: 1rem;
+      border-left: 2px solid var(--siem-border-strong);
+    }
+    .siem-timeline-item:last-child {
+      padding-bottom: 0;
+    }
+    .siem-timeline-dot {
+      position: absolute;
+      left: -6px;
+      top: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #22d3ee;
+      border: 2px solid var(--siem-surface);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070c17; }
+    ::-webkit-scrollbar-thumb { background: #22314d; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334a73; }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;"></div>
+
+  <!-- Login Screen -->
+  <section id="login-view">
+    <div class="min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-4">
+      <div class="siem-card w-100 p-4 p-md-5" style="max-width: 450px;">
+        <div class="d-flex align-items-center gap-3 pb-3 mb-4 border-bottom" style="border-color: var(--siem-border) !important;">
+          <div class="d-flex align-items-center justify-content-center rounded-3 border" style="width: 44px; height: 44px; background: rgba(6, 182, 212, 0.14); border-color: rgba(34, 211, 238, 0.4) !important;">
+            <i class="bi bi-shield-check fs-4 text-info"></i>
+          </div>
+          <div>
+            <h1 class="h5 fw-bold text-white mb-0">Sentinel Mini-SIEM</h1>
+            <div class="small text-secondary">Security Operations &amp; Triage</div>
+          </div>
+        </div>
+
+        <div id="login-error" class="alert alert-danger d-none py-2 px-3 small" role="alert"></div>
+
+        <form id="login-form" class="vstack gap-3">
+          <div>
+            <label for="login-username" class="form-label small fw-semibold text-secondary">Username</label>
+            <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="admin or employee" class="form-control" />
+          </div>
+          <div>
+            <label for="login-password" class="form-label small fw-semibold text-secondary">Password</label>
+            <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Enter password" class="form-control" />
+          </div>
+          <button id="login-submit-btn" type="submit" class="btn btn-info text-dark fw-semibold w-100 py-2 mt-1">
+            Sign In
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 siem-divider">
+          <div class="text-center text-secondary mb-2" style="font-size: 0.75rem;">Quick Fill Demo Credentials</div>
+          <div class="row g-2">
+            <div class="col-12 col-sm-6">
+              <button id="quick-login-admin" type="button" class="btn btn-outline-info w-100 text-start p-2 siem-panel-inset">
+                <div class="small fw-semibold text-info">Login as SOC Admin</div>
+                <div class="mono text-secondary" style="font-size: 0.74rem;">admin / admin123</div>
+              </button>
+            </div>
+            <div class="col-12 col-sm-6">
+              <button id="quick-login-employee" type="button" class="btn btn-outline-success w-100 text-start p-2 siem-panel-inset">
+                <div class="small fw-semibold text-success">Login as Employee</div>
+                <div class="mono text-secondary" style="font-size: 0.74rem;">employee / employee123</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin SOC Console Shell -->
+  <div id="admin-shell" class="d-none">
+    <div class="d-lg-flex w-100 min-vh-100">
+      <!-- Fixed Width Left Sidebar -->
+      <aside id="admin-sidebar-offcanvas" tabindex="-1" class="offcanvas-lg offcanvas-start siem-sidebar siem-sidebar-offcanvas d-flex flex-column">
+        <div class="px-3 py-3 border-bottom d-flex align-items-center justify-content-between" style="border-color: var(--siem-border) !important; height: 68px;">
+          <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center justify-content-center rounded-3 border flex-shrink-0" style="width: 34px; height: 34px; background: rgba(6, 182, 212, 0.14); border-color: rgba(34, 211, 238, 0.4) !important;">
+              <i class="bi bi-shield-shaded text-info"></i>
+            </div>
+            <div>
+              <div class="fw-bold text-white lh-sm" style="font-size: 0.95rem;">Sentinel SIEM</div>
+              <div class="text-info" style="font-size: 0.7rem;">Security Console</div>
+            </div>
+          </div>
+          <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#admin-sidebar-offcanvas" aria-label="Close"></button>
+        </div>
+
+        <nav id="admin-nav" class="p-3 d-flex flex-column gap-1 flex-grow-1 overflow-y-auto">
+          <button data-view="overview" class="admin-nav-btn d-flex align-items-center gap-2 text-start w-100">
+            <i class="bi bi-speedometer2"></i><span>SOC Overview</span>
+          </button>
+          <button data-view="incidents" class="admin-nav-btn d-flex align-items-center justify-content-between gap-2 text-start w-100">
+            <span class="d-flex align-items-center gap-2"><i class="bi bi-exclamation-octagon"></i><span>Incident Workbench</span></span>
+            <span id="nav-open-incidents-badge" class="badge rounded-pill text-bg-danger d-none">0</span>
+          </button>
+          <button data-view="events" class="admin-nav-btn d-flex align-items-center gap-2 text-start w-100">
+            <i class="bi bi-terminal"></i><span>Event &amp; Log Explorer</span>
+          </button>
+          <button data-view="rules" class="admin-nav-btn d-flex align-items-center gap-2 text-start w-100">
+            <i class="bi bi-sliders2"></i><span>Detection Rules</span>
+          </button>
+          <button data-view="simulator" class="admin-nav-btn d-flex align-items-center gap-2 text-start w-100">
+            <i class="bi bi-lightning-charge"></i><span>Attack Simulator</span>
+          </button>
+          <button data-view="audit" class="admin-nav-btn d-flex align-items-center gap-2 text-start w-100">
+            <i class="bi bi-journal-check"></i><span>Audit Trail</span>
+          </button>
+
+          <div class="my-2 border-top" style="border-color: var(--siem-border) !important;"></div>
+
+          <button data-view="triage" class="admin-nav-btn d-flex align-items-center gap-2 text-start w-100">
+            <i class="bi bi-link-45deg"></i><span>URL Triage Tool</span>
+          </button>
+          <button data-view="guide" class="admin-nav-btn d-flex align-items-center gap-2 text-start w-100">
+            <i class="bi bi-book"></i><span>Portal Usage Guide</span>
+          </button>
+        </nav>
+
+        <!-- Clean, Modern Bottom-Left Profile Bar -->
+        <div class="p-3 mt-auto border-top" style="border-color: var(--siem-border) !important;">
+          <div class="siem-profile-widget px-3 py-2 d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <div class="siem-avatar">
+                <span id="admin-avatar-initials">AD</span>
+                <span class="siem-status-dot" title="Active session"></span>
+              </div>
+              <div class="min-w-0">
+                <div id="admin-sidebar-user" class="fw-semibold text-white text-truncate small lh-sm">admin</div>
+                <div class="text-secondary" style="font-size: 0.72rem;">SOC Admin</div>
+              </div>
+            </div>
+            <button id="admin-logout-btn" type="button" class="btn btn-sm btn-outline-secondary border-0 text-secondary" title="Sign Out">
+              <i class="bi bi-box-arrow-right fs-6"></i>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Uniform Scrollable Main Workspace -->
+      <div class="siem-main-pane d-flex flex-column">
+        <header class="sticky-top px-3 px-md-4 border-bottom d-flex align-items-center justify-content-between gap-3" style="background: rgba(13, 21, 38, 0.92); border-color: var(--siem-border-strong) !important; backdrop-filter: blur(10px); z-index: 1020; height: 68px;">
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#admin-sidebar-offcanvas" aria-controls="admin-sidebar-offcanvas">
+              <i class="bi bi-list fs-5"></i>
+            </button>
+            <div class="min-w-0">
+              <h2 id="admin-view-title" class="h6 fw-bold text-white mb-0 text-truncate">SOC Overview</h2>
+              <p id="admin-view-subtitle" class="small text-secondary mb-0 text-truncate" style="font-size: 0.78rem;">Real-time security posture, correlation alerts, and ML anomaly detection</p>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <button id="admin-refresh-btn" type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2">
+              <i class="bi bi-arrow-clockwise"></i><span class="d-none d-sm-inline">Refresh</span>
+            </button>
+            <button id="admin-mobile-logout-btn" type="button" class="btn btn-sm btn-outline-danger d-lg-none" title="Sign Out">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </div>
+        </header>
+
+        <main id="admin-content" class="flex-grow-1 p-3 p-md-4 w-100" style="max-width: 1440px;"></main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Portal Shell -->
+  <div id="employee-shell" class="d-none">
+    <div class="min-vh-100 d-flex flex-column">
+      <header class="px-3 px-md-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3" style="background-color: var(--siem-surface); border-color: var(--siem-border-strong) !important; min-height: 68px;">
+        <div class="d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-3 border" style="width: 38px; height: 38px; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4) !important;">
+            <i class="bi bi-shield-check text-success fs-5"></i>
+          </div>
+          <div>
+            <div class="fw-bold text-white">Employee Security Triage Portal</div>
+            <div class="small text-secondary" style="font-size: 0.78rem;">Sentinel Mini-SIEM &mdash; Link &amp; Phishing Check</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span id="employee-user-badge" class="badge bg-secondary-subtle text-light border border-secondary px-3 py-2">employee</span>
+          <button id="employee-logout-btn" type="button" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1">
+            <i class="bi bi-box-arrow-right"></i> Logout
+          </button>
+        </div>
+      </header>
+      <main id="employee-content" class="flex-grow-1 p-3 p-md-4 container-xl"></main>
+    </div>
+  </div>
+
+  <!-- Incident Detail Bootstrap Offcanvas Drawer -->
+  <div id="incident-drawer-backdrop" class="offcanvas offcanvas-end siem-sidebar-offcanvas" tabindex="-1" style="width: min(760px, 100vw); border-left: 1px solid var(--siem-border-strong) !important;">
+    <div class="offcanvas-header border-bottom" style="border-color: var(--siem-border) !important; background: var(--siem-surface-alt);">
+      <div class="d-flex align-items-center gap-2 min-w-0 me-2">
+        <span id="drawer-incident-severity"></span>
+        <h5 id="drawer-incident-title" class="offcanvas-title fw-bold text-white text-truncate mb-0">Incident Details</h5>
+      </div>
+      <button id="drawer-close-btn" type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div id="incident-drawer-body" class="offcanvas-body vstack gap-4 p-4"></div>
+  </div>
+
+  <!-- Detection Rule Create/Edit Bootstrap Modal -->
+  <div id="rule-modal-backdrop" class="modal fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content siem-card">
+        <div class="modal-header siem-card-header">
+          <h5 id="rule-modal-title" class="modal-title fw-bold text-white">Detection Rule</h5>
+          <button id="rule-modal-close" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="rule-modal-form" class="modal-body vstack gap-3 p-4"></form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
